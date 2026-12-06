@@ -1,5 +1,8 @@
 // Procedural textures drawn on <canvas> — no image files needed.
 import * as THREE from 'three';
+import { drawMotif, heartPath } from './motifs.js';
+import { GENRES } from './artists.js';
+import { hash } from './match.js';
 
 const FONT = '"Fredoka", "Trebuchet MS", system-ui, sans-serif';
 
@@ -196,5 +199,196 @@ export function makeScreenTexture() {
     ctx.strokeStyle = '#3de8ff'; ctx.lineWidth = 2;
     for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.moveTo(0, h * 0.75 + i * i * 2); ctx.lineTo(w, h * 0.75 + i * i * 2); ctx.stroke(); }
     text(ctx, 'PRESS START', w / 2, 46, 40, '#7cffcb', { font: '"Courier New", monospace', weight: 800 });
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+//  Personalized stuff: artist posters, photo wall, rugs, name tags
+// ─────────────────────────────────────────────────────────────
+
+// Split long names onto two lines: "MY CHEMICAL ROMANCE" → ["MY CHEMICAL", "ROMANCE"]
+function splitName(name) {
+  if (name.length <= 11 || !name.includes(' ')) return [name];
+  const words = name.split(' ');
+  let best = [name], bestDiff = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+    const d = Math.abs(a.length - b.length);
+    if (d < bestDiff) { best = [a, b]; bestDiff = d; }
+  }
+  return best;
+}
+
+function fitText(ctx, str, x, y, size, maxW, font, weight = 800) {
+  let s = size;
+  do { ctx.font = `${weight} ${s}px ${font}`; s -= 2; } while (ctx.measureText(str).width > maxW && s > 10);
+  ctx.fillText(str, x, y);
+  return s + 2;
+}
+
+// Three different fan-poster layouts for any artist object from artists.js
+export function makeArtistPosterTexture(artist, variant = 0) {
+  const [bg, bg2, ink, acc] = artist.theme.poster;
+  const g = GENRES[artist.genre] || GENRES.pop;
+  const name = artist.name.toUpperCase();
+  const lines = splitName(name);
+  const r = rng(hash(artist.name) + variant * 1013);
+  const motif = artist.motif;
+
+  return canvasTexture(300, 420, (ctx, w, h) => {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    if (variant === 0) {
+      // TOUR POSTER — gradient, sprinkled motifs, one big motif, big name
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, bg); grad.addColorStop(1, bg2);
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 0.22;
+      for (let i = 0; i < 16; i++) drawMotif(ctx, motif, r() * w, r() * h, 8 + r() * 12, acc, ink);
+      ctx.globalAlpha = 1;
+      drawMotif(ctx, motif, w / 2, h * 0.36, 78, acc, ink);
+      ctx.fillStyle = ink;
+      lines.forEach((ln, i) => fitText(ctx, ln, w / 2, h * 0.7 + (i - (lines.length - 1) / 2) * 46, 50, w - 30, g.font));
+      ctx.fillStyle = acc;
+      fitText(ctx, g.tag, w / 2, h * 0.9, 17, w - 40, g.font, 600);
+    } else if (variant === 1) {
+      // TYPE POSTER — name stacked over and over, alternating filled/outlined
+      ctx.fillStyle = bg2; ctx.fillRect(0, 0, w, h);
+      const word = name.length > 14 ? lines[0] : name;
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        const y = 34 + i * 50;
+        ctx.font = `800 ${46}px ${g.font}`;
+        let s = 46;
+        while (ctx.measureText(word).width > w - 20 && s > 12) { s -= 2; ctx.font = `800 ${s}px ${g.font}`; }
+        if (i % 2) { ctx.strokeStyle = ink; ctx.strokeText(word, w / 2, y); }
+        else { ctx.fillStyle = i === 4 ? acc : ink; ctx.fillText(word, w / 2, y); }
+      }
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.arc(w - 58, h - 62, 42, 0, Math.PI * 2); ctx.fill();
+      drawMotif(ctx, motif, w - 58, h - 62, 26, acc, ink);
+    } else {
+      // GIG FLYER — halftone dots, border, ONE NIGHT ONLY
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = acc; ctx.globalAlpha = 0.25;
+      for (let y = 8; y < h; y += 14) for (let x = 8; x < w; x += 14) {
+        ctx.beginPath(); ctx.arc(x, y, 1 + (y / h) * 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = acc; ctx.lineWidth = 5; ctx.strokeRect(14, 14, w - 28, h - 28);
+      ctx.fillStyle = ink;
+      fitText(ctx, 'ONE NIGHT ONLY', w / 2, 46, 18, w - 60, g.font, 600);
+      drawMotif(ctx, motif, w / 2, h * 0.3, 52, acc, ink);
+      ctx.fillStyle = ink;
+      lines.forEach((ln, i) => fitText(ctx, ln, w / 2, h * 0.58 + (i - (lines.length - 1) / 2) * 44, 46, w - 44, g.font));
+      [-1, 0, 1].forEach((k) => drawMotif(ctx, motif, w / 2 + k * 60, h * 0.79, 15, acc, ink));
+      ctx.fillStyle = acc; ctx.fillRect(w / 2 - 62, h - 58, 124, 26);
+      ctx.fillStyle = bg;
+      fitText(ctx, 'ADMIT ONE', w / 2, h - 45, 15, 110, g.font, 700);
+    }
+  });
+}
+
+// ── Photo wall: little "film photos" of random scenes ────────
+const SCENES = ['sunset', 'mountains', 'flowers', 'city', 'beach', 'sky', 'leak', 'forest', 'moon'];
+
+export function makePhotoTexture(seed, aspect = 1, polaroid = false) {
+  const W = 220, H = Math.round(220 / aspect);
+  const r = rng(seed);
+  const scene = SCENES[seed % SCENES.length];
+  return canvasTexture(W, H, (ctx, w, h) => {
+    const pad = polaroid ? 12 : 0, bottom = polaroid ? 38 : 0;
+    const x0 = pad, y0 = pad, pw = w - pad * 2, ph = h - pad - Math.max(pad, bottom);
+    if (polaroid) { ctx.fillStyle = '#fbf8f1'; ctx.fillRect(0, 0, w, h); }
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x0, y0, pw, ph); ctx.clip();
+    const sky = (a, b) => { const g = ctx.createLinearGradient(0, y0, 0, y0 + ph); g.addColorStop(0, a); g.addColorStop(1, b); ctx.fillStyle = g; ctx.fillRect(x0, y0, pw, ph); };
+    const hill = (yb, col, amp) => {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x0, y0 + ph);
+      for (let i = 0; i <= 10; i++) ctx.lineTo(x0 + (i / 10) * pw, y0 + ph * yb - r() * ph * amp);
+      ctx.lineTo(x0 + pw, y0 + ph); ctx.fill();
+    };
+    if (scene === 'sunset') { sky('#ff9a6b', '#ffd27a'); circle(ctx, x0 + pw * 0.5, y0 + ph * 0.62, ph * 0.18, '#fff1c4'); ctx.fillStyle = '#3d5a80'; ctx.fillRect(x0, y0 + ph * 0.66, pw, ph); }
+    if (scene === 'mountains') { sky('#a9d6ff', '#e6f4ff'); hill(0.55, '#6b7fa6', 0.35); hill(0.8, '#3d5a50', 0.2); }
+    if (scene === 'flowers') { ctx.fillStyle = '#7fb36a'; ctx.fillRect(x0, y0, pw, ph); for (let i = 0; i < 14; i++) drawMotif(ctx, 'daisy', x0 + r() * pw, y0 + r() * ph, 8 + r() * 10, ['#fff', '#ffd1e3', '#ffe066'][i % 3], '#f2b544'); }
+    if (scene === 'city') { sky('#1a2350', '#6b4fa0'); for (let i = 0; i < 9; i++) { const bw = pw / 9, bh = ph * (0.3 + r() * 0.5); ctx.fillStyle = '#141428'; ctx.fillRect(x0 + i * bw, y0 + ph - bh, bw - 2, bh); ctx.fillStyle = '#ffd27a'; for (let k = 0; k < 6; k++) if (r() < 0.5) ctx.fillRect(x0 + i * bw + 3 + (k % 2) * 7, y0 + ph - bh + 6 + Math.floor(k / 2) * 10, 3, 4); } }
+    if (scene === 'beach') { sky('#8fd3ff', '#dff4ff'); ctx.fillStyle = '#2f9fc7'; ctx.fillRect(x0, y0 + ph * 0.5, pw, ph); ctx.fillStyle = '#f2dcae'; ctx.beginPath(); ctx.moveTo(x0, y0 + ph * 0.75); ctx.quadraticCurveTo(x0 + pw * 0.5, y0 + ph * 0.62, x0 + pw, y0 + ph * 0.8); ctx.lineTo(x0 + pw, y0 + ph); ctx.lineTo(x0, y0 + ph); ctx.fill(); }
+    if (scene === 'sky') { sky('#f7b2c4', '#a8c8f0'); for (let i = 0; i < 4; i++) drawMotif(ctx, 'cloud', x0 + r() * pw, y0 + r() * ph * 0.8, 14 + r() * 12, 'rgba(255,255,255,0.85)'); }
+    if (scene === 'leak') { sky('#2b1a12', '#5a2d1a'); const g = ctx.createRadialGradient(x0 + pw * 0.8, y0 + ph * 0.2, 4, x0 + pw * 0.8, y0 + ph * 0.2, pw * 0.8); g.addColorStop(0, 'rgba(255,140,60,0.95)'); g.addColorStop(1, 'rgba(255,60,90,0)'); ctx.fillStyle = g; ctx.fillRect(x0, y0, pw, ph); }
+    if (scene === 'forest') { sky('#d9ecd2', '#a9cf9b'); for (let i = 0; i < 8; i++) { const tx = x0 + r() * pw, th = ph * (0.4 + r() * 0.4); ctx.fillStyle = ['#2f5d3a', '#3f7a4a'][i % 2]; ctx.beginPath(); ctx.moveTo(tx, y0 + ph - th); ctx.lineTo(tx + 16, y0 + ph); ctx.lineTo(tx - 16, y0 + ph); ctx.fill(); } }
+    if (scene === 'moon') { sky('#0b1236', '#2a3a7a'); for (let i = 0; i < 30; i++) circle(ctx, x0 + r() * pw, y0 + r() * ph, r() + 0.4, '#fff'); drawMotif(ctx, 'moon', x0 + pw * 0.6, y0 + ph * 0.4, ph * 0.18, '#fff3c4'); }
+    // warm film tint + grain
+    ctx.fillStyle = 'rgba(255,170,90,0.12)'; ctx.fillRect(x0, y0, pw, ph);
+    for (let i = 0; i < 260; i++) { ctx.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'; ctx.fillRect(x0 + r() * pw, y0 + r() * ph, 1.5, 1.5); }
+    ctx.restore();
+  });
+}
+
+// ── Rugs ─────────────────────────────────────────────────────
+export function makeRugTexture(style) {
+  return canvasTexture(512, 512, (ctx, w, h) => {
+    const c = w / 2;
+    if (style === 'sunset') {
+      // orange gradient rings, retro 70s
+      const g = ctx.createRadialGradient(c, c, 0, c, c, c);
+      g.addColorStop(0, '#ffd36e'); g.addColorStop(0.45, '#f7943c'); g.addColorStop(0.8, '#e2582b'); g.addColorStop(1, '#b8401f');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(255,240,210,0.35)'; ctx.lineWidth = 6;
+      for (const rr of [0.3, 0.55, 0.78, 0.93]) { ctx.beginPath(); ctx.arc(c, c, c * rr, 0, Math.PI * 2); ctx.stroke(); }
+    } else if (style === 'hearts') {
+      ctx.fillStyle = '#ffd1e3'; ctx.fillRect(0, 0, w, h);
+      for (let y = 30; y < h; y += 64) for (let x = (y / 64) % 2 ? 30 : 62; x < w; x += 64) { heartPath(ctx, x, y, 14); ctx.fillStyle = '#ff7eb6'; ctx.fill(); }
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 16; ctx.beginPath(); ctx.arc(c, c, c - 14, 0, Math.PI * 2); ctx.stroke();
+    } else if (style === 'checker' || style === 'checkerPink') {
+      const [a, b] = style === 'checker' ? ['#151515', '#f2f2f2'] : ['#ff8fc8', '#ffffff'];
+      const n = 10, s = w / n;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { ctx.fillStyle = (i + j) % 2 ? a : b; ctx.fillRect(i * s, j * s, s, s); }
+    } else if (style === 'persian') {
+      ctx.fillStyle = '#7a1f2b'; ctx.fillRect(0, 0, w, h);
+      for (const [rr, col] of [[0.95, '#1d2a44'], [0.85, '#c9a45c'], [0.8, '#7a1f2b'], [0.45, '#1d2a44'], [0.38, '#c9a45c'], [0.2, '#7a1f2b']]) circle(ctx, c, c, c * rr, col);
+      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; drawMotif(ctx, 'leaf', c + Math.cos(a) * c * 0.62, c + Math.sin(a) * c * 0.62, 20, '#c9a45c', '#7a1f2b'); }
+      drawMotif(ctx, 'daisy', c, c, 40, '#e8d3a8', '#c9a45c');
+    } else if (style === 'stripes') {
+      const cols = ['#f4e9d8', '#3d8fb3', '#f4e9d8', '#ee8a63'];
+      for (let i = 0; i < 16; i++) { ctx.fillStyle = cols[i % 4]; ctx.fillRect(0, i * (h / 16), w, h / 16 + 1); }
+    }
+  });
+}
+
+// ── Soft glow circle (sunset lamp projection, etc.) ──────────
+export function makeGlowTexture(stops) {
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    stops.forEach(([t, c]) => g.addColorStop(t, c));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  });
+}
+
+// ── Name label that wraps around a pet bowl ─────────────────
+export function makeLabelTexture(label, bg = '#ff7eb6', fg = '#ffffff') {
+  const tex = canvasTexture(1024, 96, (ctx, w, h) => {
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = fg;
+    const str = label.toUpperCase();
+    for (let i = 0; i < 3; i++) {
+      ctx.font = `700 56px ${FONT}`;
+      ctx.fillText(str, w * (i + 0.5) / 3, h / 2 + 2);
+      heartPath(ctx, w * (i + 1) / 3, h / 2, 12); ctx.fill();
+    }
+  });
+  return tex;
+}
+
+// One butterfly wing (the other side is the same texture, mirrored)
+export function makeWingTexture(color, accent) {
+  return canvasTexture(128, 128, (ctx) => {
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.ellipse(70, 46, 54, 38, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(52, 94, 34, 28, 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = accent;
+    ctx.beginPath(); ctx.arc(80, 40, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(52, 96, 8, 0, Math.PI * 2); ctx.fill();
   });
 }

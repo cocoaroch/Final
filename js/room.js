@@ -6,8 +6,10 @@
 // ─────────────────────────────────────────────────────────────
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { DECOR } from './decor.js';
-import { makePosterTexture } from './textures.js';
+import { DECOR, buildArtistWall } from './decor.js';
+import { makePosterTexture, makeRugTexture } from './textures.js';
+import { buildPets } from './pets.js';
+import { getArtist } from './artists.js';
 
 const HALF = 4;      // room is 8 × 8
 const WALL_H = 4.5;
@@ -24,9 +26,17 @@ export const STARTER_STATE = Object.freeze({
   posterA: null,
   posterB: null,
   decor: Object.freeze([]),
+  artist: null,    // name typed in the quiz → poster wall
+  led: null,       // LED strip color (from the artist)
+  rugStyle: null,  // sunset | hearts | checker | checkerPink | persian | stripes
+  pets: Object.freeze([]),
 });
 
-export const cloneState = (s) => ({ ...s, decor: [...(s.decor || [])] });
+export const cloneState = (s) => ({
+  ...s,
+  decor: [...(s.decor || [])],
+  pets: (s.pets || []).map((p) => ({ ...p })),
+});
 
 export const LIGHTING = {
   neutral: { ambient: '#ffffff', ambientI: 0.6,  sun: '#fff6ea', sunI: 1.8, lamp: '#ffd9a0', lampI: 1.5, bg: '#18181d' },
@@ -87,6 +97,8 @@ export class Room {
     this.viewOffset = { x: 0, y: 0 };
     this.flash = 0;
     this.white = new THREE.Color('#ffffff');
+    this.dynamic = { artist: { sig: undefined, item: null }, pets: { sig: undefined, item: null } };
+    this.rugTextures = {};
 
     this.buildLights();
     this.buildShell();
@@ -166,6 +178,23 @@ export class Room {
     this.stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: '#ffffff', size: 0.035, transparent: true, opacity: 0 }));
     win.add(this.stars);
     this.scene.add(win);
+
+    // LED strip along the top of both walls (color comes from your artist)
+    this.ledColor = new THREE.Color('#000000');
+    this.ledTarget = new THREE.Color('#000000');
+    this.ledMat = new THREE.MeshBasicMaterial({ color: this.ledColor });
+    this.ledLevel = 0;
+    const ledBack = new THREE.Mesh(box(HALF * 2, 0.04, 0.04), this.ledMat);
+    ledBack.position.set(0, WALL_H - 0.12, -HALF + 0.03);
+    const ledSide = new THREE.Mesh(box(0.04, 0.04, HALF * 2), this.ledMat);
+    ledSide.position.set(-HALF + 0.03, WALL_H - 0.12, 0);
+    this.ledLights = [new THREE.PointLight('#000', 0, 7, 1), new THREE.PointLight('#000', 0, 7, 1)];
+    this.ledLights[0].position.set(0.5, WALL_H - 0.5, -HALF + 0.6);
+    this.ledLights[1].position.set(-HALF + 0.6, WALL_H - 0.5, 0.5);
+    this.ledGroup = new THREE.Group();
+    this.ledGroup.add(ledBack, ledSide, ...this.ledLights);
+    this.ledGroup.visible = false;
+    this.scene.add(this.ledGroup);
   }
 
   buildFurniture() {
@@ -203,7 +232,7 @@ export class Room {
     for (const x of [1.35, 1.85]) for (const z of [-2.8, -2.3]) this.scene.add(mesh(box(0.05, 0.72, 0.05), white, x, 0.36, z));
 
     // Rug
-    const rug = mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.04, 48), this.mats.rug, 0.9, 0.02, 0.7);
+    const rug = (this.rug = mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.04, 48), this.mats.rug, 0.9, 0.02, 0.7));
     rug.castShadow = false;
     this.scene.add(rug);
 
@@ -227,11 +256,19 @@ export class Room {
 
   // ── State ─────────────────────────────────────────────────
   applyState(next, instant = false) {
-    const s = cloneState(next);
+    const s = cloneState({ ...STARTER_STATE, ...next });
     this.state = s;
+    this.instant = instant;
+
+    // Patterned rug? Then the texture decides the colors.
+    if (s.rugStyle) {
+      this.rugTextures[s.rugStyle] ||= makeRugTexture(s.rugStyle);
+      this.mats.rug.map = this.rugTextures[s.rugStyle];
+    } else this.mats.rug.map = null;
+    this.mats.rug.needsUpdate = true;
 
     for (const k of Object.keys(this.mats)) {
-      this.colorTarget[k].set(s[k]);
+      this.colorTarget[k].set(k === 'rug' && s.rugStyle ? '#ffffff' : s[k]);
       if (instant) this.mats[k].color.copy(this.colorTarget[k]);
     }
 
@@ -242,11 +279,18 @@ export class Room {
     lt.lamp.set(L.lamp); lt.lampI = L.lampI;
     lt.bg.set(L.bg);
     this.skyTarget.set(SKY[s.sky] || SKY.day);
+    this.ledTarget.set(s.led || '#000000');
+    if (s.led) this.ledGroup.visible = true;
     if (instant) this.snapLights();
 
+    // Classic posters (some spots get taken over by newer stuff)
+    const hide = {
+      posterA: s.decor.includes('photoWall'),  // photo wall goes above the bed
+      posterB: !!s.artist,                      // artist posters take the side wall
+    };
     for (const key of ['posterA', 'posterB']) {
       const p = this.posters[key];
-      const kind = s[key];
+      const kind = hide[key] ? null : s[key];
       if (kind === p.kind) continue;
       p.kind = kind;
       if (!kind) { p.group.visible = false; continue; }
@@ -257,7 +301,9 @@ export class Room {
       this.pop(p.group, instant);
     }
 
+    // Decorations
     const want = new Set(s.decor);
+    if (want.has('vintageShelf')) want.delete('books'); // same spot
     for (const [name, item] of this.decor) {
       if (!want.has(name)) { this.scene.remove(item.group); this.decor.delete(name); }
     }
@@ -267,6 +313,24 @@ export class Room {
       this.scene.add(item.group);
       this.decor.set(name, item);
       this.pop(item.group, instant);
+    }
+
+    // Things built from what you typed
+    this.setDynamic('artist', s.artist, (name) => buildArtistWall(getArtist(name)));
+    this.setDynamic('pets', s.pets.length ? s.pets : null, (pets) => buildPets(pets));
+  }
+
+  // Rebuild a typed-answer object only when its value actually changes
+  setDynamic(key, value, build) {
+    const slot = this.dynamic[key];
+    const sig = JSON.stringify(value ?? null);
+    if (slot.sig === sig) return;
+    slot.sig = sig;
+    if (slot.item) this.scene.remove(slot.item.group);
+    slot.item = value ? build(value) : null;
+    if (slot.item) {
+      this.scene.add(slot.item.group);
+      this.pop(slot.item.group, this.instant);
     }
   }
 
@@ -278,13 +342,21 @@ export class Room {
     this.scene.background.copy(lt.bg);
     this.skyColor.copy(this.skyTarget);
     this.stars.material.opacity = this.state.sky === 'night' ? 1 : 0;
+    this.ledColor.copy(this.ledTarget);
   }
 
   pop(obj, instant) {
+    // Groups sitting at the room's origin pop each piece in place instead
+    if (obj.position.lengthSq() === 0 && obj.children.length) {
+      obj.children.forEach((ch) => this.pop(ch, instant));
+      return;
+    }
+    obj.userData.baseScale ||= obj.scale.clone();
+    const base = obj.userData.baseScale;
     this.pops = this.pops.filter((p) => p.obj !== obj);
-    if (instant) { obj.scale.setScalar(1); return; }
-    obj.scale.setScalar(0.001);
-    this.pops.push({ obj, t: 0 });
+    if (instant) { obj.scale.copy(base); return; }
+    obj.scale.copy(base).multiplyScalar(0.001);
+    this.pops.push({ obj, base, t: 0 });
   }
 
   // ── Loop ──────────────────────────────────────────────────
@@ -313,11 +385,19 @@ export class Room {
     // Pop-in animation for new things
     for (const p of this.pops) {
       p.t += dt * 2.2;
-      p.obj.scale.setScalar(Math.max(0.001, easeOutBack(Math.min(p.t, 1))));
+      p.obj.scale.copy(p.base).multiplyScalar(Math.max(0.001, easeOutBack(Math.min(p.t, 1))));
     }
     this.pops = this.pops.filter((p) => p.t < 1);
 
     for (const item of this.decor.values()) item.update?.(t);
+    for (const slot of Object.values(this.dynamic)) slot.item?.update?.(t);
+
+    // LED strip fades between colors (and off)
+    this.ledColor.lerp(this.ledTarget, k);
+    this.ledMat.color.copy(this.ledColor);
+    const lvl = this.ledColor.r + this.ledColor.g + this.ledColor.b;
+    this.ledLights.forEach((l) => { l.color.copy(this.ledColor); l.intensity = Math.min(2.2, lvl * 1.4); });
+    if (!this.state.led && lvl < 0.02) this.ledGroup.visible = false;
 
     this.controls.update();
     this.renderer.render(this.scene, this.camera);

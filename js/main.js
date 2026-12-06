@@ -13,6 +13,7 @@ let qIndex = 0;
 let locked = false;
 let result = null;
 let advanceTimer = null;
+let details = [];   // personal bits from typed answers (artist, pet…)
 
 // ── Layout ──────────────────────────────────────────────────
 function showView(name) {
@@ -38,6 +39,7 @@ function startQuiz() {
   clearTimeout(advanceTimer);
   state = cloneState(STARTER_STATE);
   vibes = {};
+  details = [];
   qIndex = 0;
   room.applyState(state);
   $('#btn-save').disabled = false;
@@ -52,6 +54,13 @@ function renderQuestion() {
   $('#q-text').textContent = q.q;
   $('#progress-bar').style.width = `${(qIndex / QUESTIONS.length) * 100}%`;
   $('#q-note').textContent = '';
+  if (q.type === 'text') renderTextQuestion(q);
+  else renderChoices(q);
+  locked = false;
+  requestAnimationFrame(layout);
+}
+
+function renderChoices(q) {
   const wrap = $('#q-answers');
   wrap.replaceChildren(...q.answers.map((a, i) => {
     const b = document.createElement('button');
@@ -63,8 +72,77 @@ function renderQuestion() {
     b.addEventListener('click', () => choose(i));
     return b;
   }));
-  locked = false;
-  requestAnimationFrame(layout);
+}
+
+// Type-your-own answer: text box + live hint + quick-pick chips
+function renderTextQuestion(q) {
+  const form = document.createElement('form');
+  form.className = 'type-answer';
+  const input = document.createElement('input');
+  input.maxLength = 60;
+  input.placeholder = q.placeholder || 'Type your answer…';
+  input.autocomplete = 'off';
+  input.setAttribute('aria-label', q.q);
+  const go = document.createElement('button');
+  go.type = 'submit';
+  go.className = 'primary';
+  go.textContent = 'Go →';
+  go.disabled = true;
+  const row = document.createElement('div');
+  row.className = 'type-row';
+  row.append(input, go);
+
+  const hint = document.createElement('p');
+  hint.className = 'type-hint';
+  hint.setAttribute('aria-live', 'polite');
+
+  const chips = document.createElement('div');
+  chips.className = 'chips';
+  const label = document.createElement('span');
+  label.className = 'chips-label';
+  label.textContent = 'or tap one:';
+  chips.append(label, ...(q.chips || []).map((c) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.textContent = c;
+    b.addEventListener('click', () => { input.value = c; answerText(c); });
+    return b;
+  }));
+
+  input.addEventListener('input', () => {
+    go.disabled = !input.value.trim();
+    hint.textContent = q.preview ? q.preview(input.value) : '';
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (input.value.trim()) answerText(input.value);
+  });
+
+  form.append(row, hint, chips);
+  $('#q-answers').replaceChildren(form);
+  if (window.matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+}
+
+// Shared by both kinds of question: change the room, add vibe points, move on
+function applyAnswer(a) {
+  for (const [k, v] of Object.entries(a.set || {})) {
+    if (k === 'decor') v.forEach((d) => { if (!state.decor.includes(d)) state.decor.push(d); });
+    else state[k] = v;
+  }
+  for (const [k, n] of Object.entries(a.vibe || {})) vibes[k] = (vibes[k] || 0) + n;
+  if (a.summary) details.push(a.summary);
+
+  room.applyState(state);
+  $('#q-note').textContent = a.note;
+  $('#progress-bar').style.width = `${((qIndex + 1) / QUESTIONS.length) * 100}%`;
+
+  // typed answers get a bit longer so you can read the note
+  advanceTimer = setTimeout(() => {
+    qIndex++;
+    if (qIndex < QUESTIONS.length) renderQuestion();
+    else finish();
+  }, a.summary ? 2600 : 1500);
 }
 
 function choose(i) {
@@ -72,22 +150,14 @@ function choose(i) {
   locked = true;
   const a = QUESTIONS[qIndex].answers[i];
   [...$('#q-answers').children].forEach((b, j) => { b.disabled = true; b.classList.toggle('picked', j === i); });
+  applyAnswer(a);
+}
 
-  for (const [k, v] of Object.entries(a.set || {})) {
-    if (k === 'decor') v.forEach((d) => { if (!state.decor.includes(d)) state.decor.push(d); });
-    else state[k] = v;
-  }
-  for (const [k, n] of Object.entries(a.vibe || {})) vibes[k] = (vibes[k] || 0) + n;
-
-  room.applyState(state);
-  $('#q-note').textContent = a.note;
-  $('#progress-bar').style.width = `${((qIndex + 1) / QUESTIONS.length) * 100}%`;
-
-  advanceTimer = setTimeout(() => {
-    qIndex++;
-    if (qIndex < QUESTIONS.length) renderQuestion();
-    else finish();
-  }, 1500);
+function answerText(text) {
+  if (locked) return;
+  locked = true;
+  $('#q-answers').querySelectorAll('input, button').forEach((el) => (el.disabled = true));
+  applyAnswer(QUESTIONS[qIndex].resolve(text));
 }
 
 function computeResult() {
@@ -102,10 +172,25 @@ function computeResult() {
   };
 }
 
+function renderDetails(el, items = []) {
+  el.replaceChildren(...items.map((d) => {
+    const row = document.createElement('div');
+    row.className = 'detail';
+    const k = document.createElement('span');
+    k.textContent = `${d.icon} ${d.label}`;
+    const v = document.createElement('strong');
+    v.textContent = d.value;
+    row.append(k, v);
+    return row;
+  }));
+  el.hidden = !items.length;
+}
+
 function finish() {
   result = computeResult();
   $('#r-title').textContent = result.title;
   $('#r-blurb').textContent = result.blurb;
+  renderDetails($('#r-details'), details);
   $('#r-vibes').replaceChildren(...result.breakdown.map((b) => {
     const row = document.createElement('div');
     row.className = 'vibe';
@@ -133,6 +218,7 @@ function saveRoom() {
     name,
     title: result.title,
     blurb: result.blurb,
+    details: [...details],
     state: cloneState(state),
     createdAt: Date.now(),
     thumb: room.snapshot(),
@@ -199,6 +285,7 @@ function viewSaved(e) {
   $('#v-name').textContent = e.name;
   $('#v-title').textContent = e.title;
   $('#v-blurb').textContent = e.blurb;
+  renderDetails($('#v-details'), e.details);
   showView('viewing');
 }
 
@@ -228,7 +315,7 @@ $('#btn-show-panel').addEventListener('click', () => setPanelOpen(true));
 document.addEventListener('keydown', (e) => {
   if (dlg.open || $('#view-quiz').hidden || e.target.matches('input, textarea')) return;
   const i = Number(e.key) - 1;
-  if (i >= 0 && i < (QUESTIONS[qIndex]?.answers.length ?? 0)) choose(i);
+  if (i >= 0 && i < (QUESTIONS[qIndex]?.answers?.length ?? 0)) choose(i);
 });
 
 showView('intro');

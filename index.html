@@ -32,7 +32,7 @@
     <section id="view-intro" class="view">
       <p class="eyebrow">PERSONALITY QUIZ</p>
       <h1>What does your room say about you?</h1>
-      <p class="muted">Everyone starts with the same plain room. Answer 8 slightly weird questions and watch it turn into <em>yours</em>.</p>
+      <p class="muted">Everyone starts with the same plain room. Answer 8 questions (some you get to type yourself) and watch it turn into <em>yours</em>: your music, your aesthetic, your pet.</p>
       <button id="btn-start" class="primary big">Start the quiz →</button>
     </section>
 
@@ -50,6 +50,7 @@
       <p class="eyebrow">YOUR ROOM SAYS YOU'RE A…</p>
       <h2 id="r-title" class="result-title"></h2>
       <p id="r-blurb" class="muted"></p>
+      <div id="r-details" class="details" hidden></div>
       <div id="r-vibes" class="vibes"></div>
       <label class="field">
         <span>Name your room</span>
@@ -68,6 +69,7 @@
       <h2 id="v-name"></h2>
       <p id="v-title" class="accent"></p>
       <p id="v-blurb" class="muted"></p>
+      <div id="v-details" class="details" hidden></div>
       <div class="row">
         <button id="btn-quiz-from-view" class="primary">Take the quiz</button>
         <button id="btn-back-gallery" class="ghost">Back to gallery</button>
