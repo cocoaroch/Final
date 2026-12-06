@@ -10,6 +10,7 @@ import { DECOR, buildArtistWall } from './decor.js';
 import { makePosterTexture, makeRugTexture } from './textures.js';
 import { buildPets } from './pets.js';
 import { getArtist } from './artists.js';
+import { buildFurniture as buildEverydayStuff } from './furniture.js';
 
 const HALF = 4;      // room is 8 × 8
 const WALL_H = 4.5;
@@ -103,6 +104,8 @@ export class Room {
     this.buildLights();
     this.buildShell();
     this.buildFurniture();
+    this.extras = buildEverydayStuff(); // curtains, dresser, laptop, slippers…
+    this.scene.add(this.extras.group);
     this.applyState(STARTER_STATE, true);
 
     window.addEventListener('resize', () => this.resize());
@@ -302,6 +305,7 @@ export class Room {
     }
 
     // Decorations
+    this.extras.laptop.visible = !s.decor.includes('gaming'); // gaming setup takes the desk
     const want = new Set(s.decor);
     if (want.has('vintageShelf')) want.delete('books'); // same spot
     for (const [name, item] of this.decor) {
@@ -389,6 +393,7 @@ export class Room {
     }
     this.pops = this.pops.filter((p) => p.t < 1);
 
+    this.extras.update(t);
     for (const item of this.decor.values()) item.update?.(t);
     for (const slot of Object.values(this.dynamic)) slot.item?.update?.(t);
 

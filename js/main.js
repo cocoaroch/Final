@@ -28,8 +28,10 @@ function setPanelOpen(open) {
 }
 
 function layout() {
-  if (panel.classList.contains('collapsed')) return room.setViewOffset(0, 0);
-  if (window.innerWidth > 820) room.setViewOffset(Math.round((panel.offsetWidth + 24) / 2), 0);
+  const wide = window.innerWidth > 820;
+  const titleRoom = wide ? -45 : -20; // nudge the room down, below the big title
+  if (panel.classList.contains('collapsed')) return room.setViewOffset(0, titleRoom);
+  if (wide) room.setViewOffset(Math.round((panel.offsetWidth + 24) / 2), titleRoom);
   else room.setViewOffset(0, Math.round(panel.offsetHeight / 2));
 }
 window.addEventListener('resize', layout);

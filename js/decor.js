@@ -419,7 +419,7 @@ export const DECOR = {
   // Neon LED heart on the back wall
   heartNeon() {
     const g = new THREE.Group();
-    g.position.set(3.2, 3.35, -3.94);
+    g.position.set(3.38, 3.35, -3.94);
     const pts = [];
     for (let i = 0; i < 120; i++) {
       const t = (i / 120) * Math.PI * 2;
@@ -504,7 +504,7 @@ export const DECOR = {
     const flyers = [];
     const spots = [
       // back wall (x, y) between the bed and window, up high
-      ...[[-0.3, 3.9], [0.25, 3.6], [-0.1, 2.75], [0.4, 4.05]].map(([x, y]) => ({ p: [x, y, -3.97], ry: 0 })),
+      ...[[-0.3, 3.95], [0.35, 3.75], [-0.45, 2.55], [0.42, 2.75]].map(([x, y]) => ({ p: [x, y, -3.97], ry: 0 })),
       // left wall, near the front
       ...[[3.4, 3.9], [3.0, 3.55], [3.7, 3.25], [2.6, 4.05]].map(([z, y]) => ({ p: [-3.97, y, z], ry: Math.PI / 2 })),
     ];
@@ -569,7 +569,7 @@ export const DECOR = {
     const g = new THREE.Group();
     // mini hoop on the back wall
     const hoop = new THREE.Group();
-    hoop.position.set(3.2, 2.45, -3.97);
+    hoop.position.set(3.4, 2.45, -3.97);
     hoop.add(m(box(0.7, 0.48, 0.03), std('#ffffff', { roughness: 0.4 })));
     const sq = std('#e8412a');
     hoop.add(m(box(0.26, 0.025, 0.01), sq, 0, 0.0, 0.02), m(box(0.025, 0.18, 0.01), sq, -0.12, -0.08, 0.02), m(box(0.025, 0.18, 0.01), sq, 0.12, -0.08, 0.02));
