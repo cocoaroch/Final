@@ -53,21 +53,21 @@ export const QUESTIONS = [
   {
     q: "What's your ideal afternoon?",
     answers: [
-      { text: 'Thrifting, then an iced coffee',      note: '🎶 You thrifted a record player. It works!',       vibe: { creative: 1, chill: 1 }, set: { decor: ['turntable'] } },
-      { text: 'Reading in a cozy café corner',        note: '📚 A bookshelf appeared, fully stocked.',           vibe: { nerd: 1, cozy: 1 },     set: { decor: ['books'] } },
+      { text: 'Shopping then an iced coffee',      note: '🎶 You got a record player. So great!',       vibe: { creative: 1, chill: 1 }, set: { decor: ['turntable'] } },
+      { text: 'Reading in a cozy café ',        note: '📚 A bookshelf appeared, fully stocked.',           vibe: { nerd: 1, cozy: 1 },     set: { decor: ['books'] } },
       { text: 'Painting or drawing something',        note: '🎨 An easel with a… mysterious masterpiece.',       vibe: { creative: 2 },          set: { decor: ['easel'] } },
-      { text: 'Gaming marathon with friends',         note: '🎮 Gaming setup: unlocked.',                        vibe: { nerd: 1, party: 1 },    set: { decor: ['gaming'] } },
-      { text: 'A hike, or literally anything outside', note: '🌿 Plants have entered the chat.',                  vibe: { nature: 2 },            set: { decor: ['plants'] } },
-      { text: 'A nap. A long, glorious nap.',         note: '🛋️ A beanbag for maximum horizontal time.',         vibe: { chill: 2 },             set: { decor: ['beanbag'] } },
+      { text: 'Gaming with friends',         note: '🎮 Gaming setup: unlocked.',                        vibe: { nerd: 1, party: 1 },    set: { decor: ['gaming'] } },
+      { text: 'A hike or something outside', note: '🌿 Plants have entered the chat.',                  vibe: { nature: 2 },            set: { decor: ['plants'] } },
+      { text: 'A nap. A nice, long nap.',         note: '🛋️ A beanbag for maximum horizontal time.',         vibe: { chill: 2 },             set: { decor: ['beanbag'] } },
     ],
   },
   {
     q: "If your mood were weather, it'd be…",
     answers: [
-      { text: 'Sunny, zero clouds',       note: '☀️ Bright blue skies out the window.',    vibe: { party: 1, nature: 1 },  set: { sky: 'day' } },
+      { text: 'Sunny, no clouds',       note: '☀️ Bright blue skies out the window.',    vibe: { party: 1, nature: 1 },  set: { sky: 'day' } },
       { text: 'Golden hour, permanently', note: '🌅 Your window is stuck at sunset. Nice.', vibe: { creative: 1, chill: 1 }, set: { sky: 'sunset' } },
       { text: 'A dramatic thunderstorm',  note: '⛈️ Storm outside. Watch for lightning.',   vibe: { creative: 1, nerd: 1 }, set: { sky: 'storm' } },
-      { text: 'A quiet snowy midnight',   note: '🌙 Night sky, full of stars.',            vibe: { cozy: 1, chill: 1 },    set: { sky: 'night' } },
+      { text: 'A snowy midnight',   note: '🌙 Night sky, full of stars.',            vibe: { cozy: 1, chill: 1 },    set: { sky: 'night' } },
     ],
   },
   {
@@ -98,7 +98,7 @@ export const QUESTIONS = [
   {
     q: 'Your ideal Friday night?',
     answers: [
-      { text: 'Going out dancing',       note: '💜 The lights just went full neon.',            vibe: { party: 2 },              set: { lighting: 'neon' } },
+      { text: 'Going out to the club',       note: '💜 The lights just went full neon.',            vibe: { party: 2 },              set: { lighting: 'neon' } },
       { text: 'Movie night in',          note: '🛋️ Warm movie-night lighting. Snacks not included.', vibe: { cozy: 2 },         set: { lighting: 'cozy' } },
       { text: 'Concert with friends',    note: '🔊 Speakers installed. Sorry, neighbors.',      vibe: { party: 1, creative: 1 }, set: { lighting: 'moody', decor: ['speakers'] } },
       { text: 'Stargazing on a rooftop', note: '✨ Fairy lights strung along the walls.',        vibe: { chill: 1, nature: 1 },   set: { lighting: 'soft', decor: ['fairyLights'] } },
@@ -156,10 +156,10 @@ export const QUESTIONS = [
   {
     q: "What's your role in the group chat?",
     answers: [
-      { text: 'The meme dealer',                         note: '🤪 Chaotic poster + dark wood floors.',                vibe: { party: 1, creative: 1 }, set: { posterA: 'chaos', floor: '#5e4636' } },
-      { text: 'The planner with a color-coded calendar', note: '📐 Tidy geometric art + light oak floors.',            vibe: { nerd: 1, cozy: 1 },      set: { posterA: 'abstract', floor: '#d8c19f' } },
+      { text: 'The funny one',                         note: '🤪 Chaotic poster + dark wood floors.',                vibe: { party: 1, creative: 1 }, set: { posterA: 'chaos', floor: '#5e4636' } },
+      { text: 'The planner with a detailed calendar', note: '📐 Tidy geometric art + light oak floors.',            vibe: { nerd: 1, cozy: 1 },      set: { posterA: 'abstract', floor: '#d8c19f' } },
       { text: 'Replies three business days later',      note: "🪐 A space poster (you're in orbit) + painted floors.", vibe: { chill: 2 },             set: { posterA: 'space', floor: '#8e9fa6' } },
-      { text: 'The hype person',                         note: "📣 A YOU'VE GOT THIS poster + warm wood floors.",      vibe: { party: 1, cozy: 1 },     set: { posterA: 'hype', floor: '#a8794f' } },
+      { text: 'The wing man',                         note: "📣 A YOU'VE GOT THIS poster + warm wood floors.",      vibe: { party: 1, cozy: 1 },     set: { posterA: 'hype', floor: '#a8794f' } },
     ],
   },
   {
@@ -168,7 +168,7 @@ export const QUESTIONS = [
       { text: 'Asleep, like a responsible adult', note: '😴 A fluffy lavender rug appeared.',             vibe: { chill: 2 },          set: { rug: '#d9c9ee' } },
       { text: 'Gaming. "One more match."',        note: '🕹️ Gaming setup + a midnight-blue rug.',         vibe: { nerd: 1, party: 1 }, set: { decor: ['gaming'], rug: '#2b2d42' } },
       { text: 'Writing songs about my feelings',  note: '🎸 A guitar is leaning on the wall, looking moody.', vibe: { creative: 2 },     set: { decor: ['guitar'], rug: '#f2b544' } },
-      { text: 'Deep in a Wikipedia rabbit hole',  note: '🔭 A telescope + a teal thinking rug.',            vibe: { nerd: 2 },           set: { decor: ['telescope'], rug: '#6f9c9a' } },
+      { text: 'Deep stalking your crush',  note: '🔭 A telescope + a teal thinking rug.',            vibe: { nerd: 2 },           set: { decor: ['telescope'], rug: '#6f9c9a' } },
     ],
   },
 ];
