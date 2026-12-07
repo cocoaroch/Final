@@ -1,8 +1,10 @@
 # What Does Your Bedroom Look Like?
 
+A project by Coco Aroch. I hope you enjoy!
+
 A personality quiz that builds you a 3D bedroom. Everyone starts in the same plain room; every answer changes something (walls, bedding, lighting, posters, the view out the window, decorations).
 
-Some questions are **type-your-own**:
+Some questions are:
 
 - **Favorite artist** → the room takes on that artist's colors, an LED strip in their color, and a wall of 3 fan-made posters. 100+ artists are built in; anyone else gets custom posters with their name.
 - **Your aesthetic** (e.g. "artsy", "coquette", "dark academia", or "artsy + cozy") → a whole room pack. *Artsy* = taped photo wall, vintage shelf, sunset lamp, LED heart, orange gradient rug.
@@ -127,11 +129,9 @@ Add an entry to `ANIMALS` in `js/pets.js` with the words people might type and a
 ### Add a new decoration
 Add a function to `DECOR` in `js/decor.js` that returns `{ group }` (and optionally `update(time)` for animation), then use its name in an answer's `decor` list.
 
-## Adding AI (optional, later)
+## Adding AI 
 
-Because the room is just a JSON state, an AI model can "design" the room: send it the quiz answers and ask it to reply **only** with a state object using the allowed values above. Then pass that to `room.applyState()`.
-
-⚠️ **Never put an API key in this repo or in front-end code.** Front-end code is public, so anyone could copy your key. Put the key in a Render environment variable and add an Express route (e.g. `POST /api/design-room`) that calls the AI, checks the reply only uses allowed values, and returns the state to your page.
+This was made with the help of Claude AI, however, I used my own skills to personalize the quiz. I used several rounds of prompting and editing the outputs given by claude to create a result I am happy with. 
 
 ## Notes
 
