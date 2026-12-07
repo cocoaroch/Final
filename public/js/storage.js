@@ -92,3 +92,8 @@ export async function remove(id) {
 
 // A link that opens straight to this room
 export const shareLink = (id) => `${location.origin}${location.pathname}?room=${encodeURIComponent(id)}`;
+
+// Numbers for the charts (top artists, pets, aesthetics, average vibes…)
+export async function stats() {
+  return api('/stats');
+}

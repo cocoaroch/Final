@@ -41,7 +41,10 @@
       </svg>
       <h1 class="site-title">WHAT DOES YOUR BEDROOM LOOK LIKE?</h1>
     </div>
-    <button id="btn-gallery" class="ghost">Gallery <span id="gallery-count" class="badge"></span></button>
+    <nav class="top-actions" aria-label="Site">
+      <button id="btn-stats" class="ghost" aria-label="Stats">📊<span class="btn-label"> Stats</span></button>
+      <button id="btn-gallery" class="ghost" aria-label="Gallery">🖼️<span class="btn-label"> Gallery</span> <span id="gallery-count" class="badge"></span></button>
+    </nav>
   </header>
 
   <main>
@@ -50,16 +53,17 @@
   <aside id="panel" class="panel" aria-label="Quiz">
     <!-- 1. Intro -->
     <section id="view-intro" class="view">
-      <p class="eyebrow">PERSONALITY QUIZ</p>
-      <h2>Answer 8 questions. Get a whole room.</h2>
-      <p class="muted">Everyone starts with the same basic bedroom. Answer 8 questions (some you get to type yourself) and watch it turn into <em>yours</em>: your music, your aesthetic, your pet.</p>
+      <p class="eyebrow">A PERSONALITY QUIZ</p>
+      <h2>Every bedroom tells a story.</h2>
+      <p class="muted">Right now, this one is a blank page: plain walls, a bed, a desk. Nobody lives here yet.</p>
+      <p class="muted">Answer 8 questions about your music, your aesthetic and your dream pet, and watch the room write itself into <em>yours</em>, one chapter at a time.</p>
       <button id="btn-start" class="primary big">Start the quiz →</button>
     </section>
 
     <!-- 2. Questions -->
     <section id="view-quiz" class="view" hidden>
       <div class="progress"><div id="progress-bar"></div></div>
-      <p class="eyebrow" id="q-count">QUESTION 1 / 8</p>
+      <p class="eyebrow" id="q-count">CHAPTER 1 / 8</p>
       <h2 id="q-text"></h2>
       <div id="q-answers" class="answers"></div>
       <p id="q-note" class="note" aria-live="polite"></p>
@@ -72,6 +76,12 @@
       <p id="r-blurb" class="muted"></p>
       <div id="r-details" class="details" hidden></div>
       <div id="r-vibes" class="vibes"></div>
+      <section id="r-compare" class="compare" hidden aria-labelledby="compare-title">
+        <h3 id="compare-title">You vs. everyone</h3>
+        <p id="compare-headline" class="compare-headline"></p>
+        <div id="compare-chart"></div>
+        <p id="compare-note" class="muted small-print"></p>
+      </section>
       <label class="field">
         <span>Name your room</span>
         <input id="r-name" maxlength="40" placeholder="e.g. The Snack Cave" />
@@ -111,6 +121,17 @@
       <p id="gallery-status" class="muted small-print" aria-live="polite"></p>
       <p id="gallery-empty" class="muted">No rooms yet. Finish the quiz and hit “Save” to be the first!</p>
       <div id="gallery-grid" class="grid"></div>
+    </div>
+  </dialog>
+
+  <dialog id="stats" aria-labelledby="stats-title">
+    <div class="dialog-inner">
+      <header class="dialog-head">
+        <h2 id="stats-title">Everyone’s rooms, by the numbers</h2>
+        <button id="btn-close-stats" class="ghost small" aria-label="Close stats">✕</button>
+      </header>
+      <p id="stats-status" class="muted small-print" aria-live="polite"></p>
+      <div id="stats-body"></div>
     </div>
   </dialog>
 

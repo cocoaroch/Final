@@ -1,6 +1,8 @@
 import { Room, STARTER_STATE, cloneState } from './room.js';
 import { QUESTIONS, VIBES } from './quiz-data.js';
 import * as gallery from './storage.js';
+import { barChart, donutChart, compareChart } from './charts.js';
+import { petInfo } from './pets.js';
 
 const $ = (sel) => document.querySelector(sel);
 const room = new Room($('#scene'));
@@ -55,7 +57,7 @@ function startQuiz() {
 
 function renderQuestion() {
   const q = QUESTIONS[qIndex];
-  $('#q-count').textContent = `QUESTION ${qIndex + 1} / ${QUESTIONS.length}`;
+  $('#q-count').textContent = `CHAPTER ${qIndex + 1} / ${QUESTIONS.length}`;
   $('#q-text').textContent = q.q;
   $('#progress-bar').style.width = `${(qIndex / QUESTIONS.length) * 100}%`;
   $('#q-note').textContent = '';
@@ -213,6 +215,7 @@ function finish() {
     return row;
   }));
   showView('result');
+  renderCompare();
 }
 
 // ── Saving & gallery ───────────────────────────────────────
@@ -343,6 +346,101 @@ async function viewSaved(e) {
   }
 }
 
+// ── Charts: "You vs. everyone" + the Stats page ────────────
+const share = (obj) => {
+  const total = Object.keys(VIBES).reduce((s, k) => s + (obj[k] || 0), 0) || 1;
+  return Object.fromEntries(Object.keys(VIBES).map((k) => [k, ((obj[k] || 0) / total) * 100]));
+};
+
+async function renderCompare() {
+  const box = $('#r-compare');
+  box.hidden = true;
+  let data;
+  try { data = await gallery.stats(); } catch { return; } // no server → just skip it
+  if (!data?.total) return;
+  const you = share(vibes);
+  const avg = share(data.averageVibes || {});
+  $('#compare-chart').replaceChildren(compareChart(Object.keys(VIBES).map((k) => ({
+    label: `${VIBES[k].emoji} ${VIBES[k].label}`, you: you[k], avg: avg[k],
+  }))));
+  // Find the vibe where you stand out the most
+  const standout = Object.keys(VIBES)
+    .filter((k) => you[k] > 0)
+    .map((k) => ({ k, ratio: avg[k] > 0 ? you[k] / avg[k] : Infinity }))
+    .sort((a, b) => b.ratio - a.ratio)[0];
+  const v = standout && VIBES[standout.k];
+  $('#compare-headline').textContent = !standout ? ''
+    : standout.ratio === Infinity ? `${v.emoji} You're the first ${v.label} person to take this quiz!`
+    : standout.ratio >= 1.15 ? `${v.emoji} You're ${standout.ratio.toFixed(1)}× more ${v.label} than the average player.`
+    : `${v.emoji} Your vibe mix is pretty close to everyone else's.`;
+  $('#compare-note').textContent = `Compared with ${data.total} saved room${data.total === 1 ? '' : 's'}.`;
+  box.hidden = false;
+}
+
+function chartCard(title, chart) {
+  const card = document.createElement('section');
+  card.className = 'stat-card';
+  const h = document.createElement('h3');
+  h.textContent = title;
+  card.append(h, chart);
+  return card;
+}
+
+function kpi(label, value) {
+  const d = document.createElement('div');
+  d.className = 'kpi';
+  const l = document.createElement('span');
+  l.textContent = label;
+  const v = document.createElement('strong');
+  v.textContent = value;
+  d.append(l, v);
+  return d;
+}
+
+const petName = (kind) => { const p = petInfo({ kind }); return `${p.emoji} ${kind === 'plush' ? 'plushie' : p.label}`; };
+const vibeName = (k) => (VIBES[k] ? `${VIBES[k].emoji} ${VIBES[k].label}` : k);
+
+async function openStats() {
+  $('#stats').showModal();
+  const body = $('#stats-body');
+  body.replaceChildren();
+  $('#stats-status').textContent = 'Counting everyone’s rooms…';
+  let data;
+  try { data = await gallery.stats(); }
+  catch {
+    $('#stats-status').textContent = 'Stats need the live site (the server + database), so they can’t load here.';
+    return;
+  }
+  if (!data.total) {
+    $('#stats-status').textContent = 'No saved rooms yet. Take the quiz and save yours to start the charts!';
+    return;
+  }
+  $('#stats-status').textContent = `Live from the database · ${data.total} room${data.total === 1 ? '' : 's'} saved so far`;
+
+  const kpis = document.createElement('div');
+  kpis.className = 'kpis';
+  kpis.append(
+    kpi('Rooms built', data.total),
+    kpi('Top artist', data.topArtists[0]?.name || '—'),
+    kpi('Top pet', data.pets[0] ? petName(data.pets[0].name) : '—'),
+    kpi('Top aesthetic', data.aesthetics[0]?.name || '—'),
+  );
+
+  const grid = document.createElement('div');
+  grid.className = 'stat-grid';
+  if (data.topArtists.length) grid.append(chartCard('🎤 Most-loved artists', barChart(data.topArtists.slice(0, 8).map((a) => ({ label: a.name, value: a.count })))));
+  if (data.pets.length) grid.append(chartCard('🐾 Pet leaderboard', barChart(data.pets.slice(0, 8).map((p) => ({ label: petName(p.name), value: p.count })))));
+  if (data.aesthetics.length) {
+    const top = data.aesthetics.slice(0, 5);
+    const rest = data.aesthetics.slice(5).reduce((s, a) => s + a.count, 0);
+    const items = top.map((a) => ({ label: a.name, value: a.count }));
+    if (rest) items.push({ label: 'other', value: rest });
+    grid.append(chartCard('🎨 Aesthetics', donutChart(items)));
+  }
+  if (data.personalities.length) grid.append(chartCard('✨ Personality types', barChart(data.personalities.map((p) => ({ label: vibeName(p.name), value: p.count })))));
+  body.replaceChildren(kpis, grid);
+}
+
 // ── Little helpers ─────────────────────────────────────────
 let toastTimer;
 function toast(msg) {
@@ -360,6 +458,8 @@ $('#btn-quiz-from-view').addEventListener('click', startQuiz);
 $('#btn-save').addEventListener('click', saveRoom);
 $('#btn-share').addEventListener('click', copyShareLink);
 $('#btn-gallery').addEventListener('click', openGallery);
+$('#btn-stats').addEventListener('click', openStats);
+$('#btn-close-stats').addEventListener('click', () => $('#stats').close());
 $('#btn-back-gallery').addEventListener('click', openGallery);
 $('#btn-close-gallery').addEventListener('click', () => dlg.close());
 dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
