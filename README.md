@@ -1,5 +1,9 @@
 # What Does Your Bedroom Look Like?
 
+Link to Video: https://drive.google.com/file/d/1heo0v5cHLaFRwuch_MnxBEWQVaP-yGep/view?usp=sharing 
+
+Link to Project: https://bedroomquiz.onrender.com/ 
+
 A project by Coco Aroch. I hope you enjoy!
 
 A personality quiz that builds you a 3D bedroom. Everyone starts in the same plain room; every answer changes something (walls, bedding, lighting, posters, the view out the window, decorations).
